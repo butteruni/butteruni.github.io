@@ -36,7 +36,10 @@ const projects = {
   }
 };
 const article = id => '/2026/09/27/' + id + '-rendering-analysis/';
-const ready = id => fs.existsSync(path.join(hexo.source_dir, 'peanut-data', id, 'model.json'));
+const local = id => fs.existsSync(path.join(hexo.source_dir, 'peanut-data', id, 'model.json'));
+const { base, version } = hexo.config.peanut_assets;
+const remote = new URL(version + '/', (process.env.PUBLIC_ASSET_BASE_URL || base).replace(/\/+$/, '') + '/');
+if (remote.protocol !== 'https:') throw new Error('Peanut assets require an HTTPS origin');
 
 function button(action, label, icon) {
   return `<button type="button" data-action="${action}" aria-label="${label}" title="${label}"><i class="fa fa-${icon}" aria-hidden="true"></i></button>`;
@@ -44,6 +47,8 @@ function button(action, label, icon) {
 
 function viewer(ids, home) {
   const first = ids[0];
+  const assets = !process.env.PUBLIC_ASSET_BASE_URL && ids.every(local)
+    ? '/peanut-data/' : remote.href;
   const copy = ids.map(id => {
     const { name, english, game, intro } = projects[id];
     return `<div data-copy="${id}" ${id === first ? '' : 'hidden'}>
@@ -62,7 +67,7 @@ function viewer(ids, home) {
       <div class="characters" role="group" aria-label="切换角色">${buttons}</div>
     </div>` : ''}
     <div class="stage">
-      <canvas tabindex="0" aria-label="${projects[first].name}的三维模型" aria-describedby="peanut-help"></canvas>
+      <canvas tabindex="0" data-assets="${assets}" aria-label="${projects[first].name}的三维模型" aria-describedby="peanut-help"></canvas>
       <div class="stage-actions">
         ${button('reset', '重置视角和光照', 'undo')}${button('fullscreen', '全屏查看', 'expand')}
       </div>
@@ -102,7 +107,6 @@ function viewer(ids, home) {
 
 hexo.extend.tag.register('peanut', ([id]) => {
   if (!projects[id]) throw new Error('Unknown Peanut project ' + id);
-  if (!ready(id)) return '';
   return `<section class="peanut-section" aria-labelledby="peanut">
     <h2 id="peanut">角色实时渲染 · ${projects[id].name}</h2>
     <figure>${viewer([id], false)}
@@ -119,7 +123,7 @@ hexo.extend.tag.register('peanut', ([id]) => {
 });
 
 hexo.extend.tag.register('rendering_home', () => {
-  const ids = Object.keys(projects).filter(ready);
+  const ids = Object.keys(projects);
   const cards = Object.entries(projects).map(([id, p]) =>
     `<article><a href="${article(id)}">
       <img alt="" src="/images/rendering-analysis/figures/${p.cover}.png" width="640" height="360">
@@ -127,7 +131,7 @@ hexo.extend.tag.register('rendering_home', () => {
       <p>${p.title}</p>
     </a></article>`).join('');
   return `<div class="landing">
-    ${ids.length ? viewer(ids, true) : ''}
+    ${viewer(ids, true)}
     <section class="series" aria-labelledby="series-heading">
       <div class="section-title"><h2 id="series-heading">渲染分析</h2>
         <a href="/2026/09/27/rendering-analysis-overview/">系列概览 <span aria-hidden="true">↗</span></a>

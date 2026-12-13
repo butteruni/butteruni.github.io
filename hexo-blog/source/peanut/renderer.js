@@ -98,14 +98,44 @@ function createDepthPass(gl, game, casters, textures, cleanups) {
 export async function loadModel(canvas, game, signal) {
   const gl = canvas.getContext('webgl2', { antialias: true, stencil: true, alpha: true });
   if (!gl || !gl.getContextAttributes()?.stencil) throw new Error('WebGL 2 unavailable');
-  const folder = '/peanut-data/' + game + '/';
-  async function get(file) {
-    const res = await fetch(folder + file, { signal });
-    if (!res.ok) throw new Error(file + ' HTTP ' + res.status);
-    return res;
+  const folder = (canvas.dataset.assets || '/peanut-data/') + game + '/';
+  async function get(file, type) {
+    for (let attempt = 0; ; attempt++) {
+      signal.throwIfAborted();
+      const timeout = new AbortController();
+      const request = AbortSignal.any ? AbortSignal.any([signal, timeout.signal]) : signal;
+      let response, timer;
+      const progress = () => {
+        clearTimeout(timer);
+        timer = setTimeout(() => timeout.abort(), 45000);
+      };
+      try {
+        // A large mesh can take minutes on a slow connection. Only time out stalls.
+        if (request !== signal) progress();
+        response = await fetch(folder + file, { signal: request });
+        if (!response.ok) throw new Error(file + ' HTTP ' + response.status);
+        if (request === signal || !response.body || typeof TransformStream === 'undefined') {
+          clearTimeout(timer);
+          return await response[type]();
+        }
+        const body = response.body.pipeThrough(new TransformStream({
+          transform(chunk, stream) { progress(); stream.enqueue(chunk); }
+        }));
+        return await new Response(body, { headers: response.headers })[type]();
+      } catch (error) {
+        signal.throwIfAborted();
+        // Retry a dropped connection, including a failure partway through the body.
+        const transient = !response || response.status >= 500 || response.status === 429
+          || (response.ok && (error instanceof TypeError || request.aborted));
+        if (!transient || attempt >= 2) throw error;
+      } finally {
+        clearTimeout(timer);
+      }
+      await new Promise(resolve => setTimeout(resolve, 400 * 2 ** attempt));
+    }
   }
   const [{ parts, light: keyLight, camera: lens, ellipsoids, characterGrade, textures: sources, post }, bytes] = await Promise.all([
-    get('model.json').then(r => r.json()), get('mesh.bin').then(r => r.arrayBuffer())
+    get('model.json', 'json'), get('mesh.bin', 'arrayBuffer')
   ]);
   signal.throwIfAborted();
   const program = programFor(gl, game, vertex, fragment);
@@ -151,7 +181,7 @@ export async function loadModel(canvas, game, signal) {
   const textures = new Map();
   const files = Object.keys(sources);
   async function upload(file) {
-    const blob = await (await get(file)).blob();
+    const blob = await get(file, 'blob');
     // Transparent texels may carry RGB payloads even with alpha zero.
     const half = file.endsWith('.f16');
     const bitmap = half ? new Uint16Array(await blob.arrayBuffer())

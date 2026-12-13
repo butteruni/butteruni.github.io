@@ -297,8 +297,12 @@ def run(channel, output):
             page.goto(origin + "/" + path, wait_until="load")
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), path
         assert not errors, errors
-        # A missing asset must not hide the article. Retry after a simulated failure.
+        # A dropped transfer should retry automatically. Persistent failure keeps the article usable.
         page.route("**/endfield/mesh.bin", lambda route: route.abort(), times=1)
+        page.goto(origin + "/2026/09/27/endfield-rendering-analysis/", wait_until="domcontentloaded")
+        page.wait_for_selector('.peanut[data-model="endfield"]:not([data-loading]):not([data-refining])')
+        assert not page.locator('[data-action="retry"]').is_visible()
+        page.route("**/endfield/mesh.bin", lambda route: route.abort(), times=3)
         page.goto(origin + "/2026/09/27/endfield-rendering-analysis/", wait_until="domcontentloaded")
         page.wait_for_selector('[data-action="retry"]:visible')
         assert page.locator('article #frame').count() == 1

@@ -80,7 +80,7 @@ function mount(root) {
       request.abort();
       console.error(err);
       status.textContent = err.message.includes('WebGL 2')
-        ? '当前浏览器无法启动 WebGL 2，仍可阅读全文。' : '模型加载失败，请检查本地资源。';
+        ? '当前浏览器无法启动 WebGL 2，仍可阅读全文。' : '模型加载失败，请检查网络或资源文件后重试。';
       retry.hidden = false;
     }
   }

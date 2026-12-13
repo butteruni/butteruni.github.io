@@ -24,9 +24,15 @@ python -m http.server 4184 --bind 127.0.0.1 --directory public
 
 打开 [本地首页](http://127.0.0.1:4184/) 切换角色，或从三篇文章目录进入“角色实时渲染”。在画布上拖动旋转，按住 Shift 拖动可上下平移。滚轮、双指或加减键可缩放，方向键可旋转，Home 键恢复默认视角和灯光。以正面观察时的模型为参照，主光方位角 0° 对应正前方，负值在左，正值在右。底色和世界空间法线视图不叠加光照、描边或自阴影。
 
-- `tools/prepare-peanut.py` 从静态 glTF、材质配置和截帧绘制记录生成 `source/peanut-data/`。这个目录和生成的 `public/` 都由 Git 忽略。页面仅在生成时找到对应的 `model.json` 才会嵌入查看器。添加或移除模型后需清理 Hexo 缓存再构建。
+- `tools/prepare-peanut.py` 从静态 glTF、材质配置和截帧绘制记录生成 `source/peanut-data/`。这个目录和生成的 `public/` 都由 Git 忽略。构建时优先使用本地导出文件。若缺少这些文件，则从 `_config.yml` 的 `peanut_assets` 指定的 GCS 版本加载。设置 `PUBLIC_ASSET_BASE_URL` 可强制使用指定的云端根地址。切换数据源后清理 Hexo 缓存再构建。
 - `source/peanut/` 使用 WebGL 2 前向着色。固定姿态下可交互检查主光、材质和投影。烘焙环境与间接光不在预览范围内，桌面版的多目标合成和时序后处理也有简化。展开「查看材质输入和渲染方式」可跳到文章的材质和贴图说明。未导出模型时，文章、流程图和纹理表仍可直接阅读。
 - `python tools/check-peanut.py --output <本地目录>` 可保留后处理开关、底色与左右打光对照截图。检查程序只在回环地址启动临时静态站点。
+
+### 发布角色资源
+
+先运行导出器，再执行 `python tools/publish-peanut.py --upload --bucket butteruni-3d-assets`。工具只打包查看器用到的网格、贴图、调色表和运行参数。资源存放在按内容摘要命名的 `peanut/<版本>/` 下，使用一年不可变缓存。
+
+上传后核对脚本打印的版本，将 `_config.yml` 中的 `peanut_assets.version` 更新为对应路径，然后重新构建。GitHub Actions 读取仓库变量 `PUBLIC_ASSET_BASE_URL`，例如 `https://butteruni-3d-assets.storage.googleapis.com`。本地验证云端加载时使用存储桶已允许的 `http://127.0.0.1:4321`。
 
 ### 后处理与截帧验证
 
