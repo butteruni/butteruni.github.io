@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 406" width="560" height="406" role="img" aria-labelledby="title desc">
+  <title id="title">复平面上的八次单位根</title>
+  <desc id="desc">从正实轴上的 w₀ 出发，沿单位圆每次逆时针转过 π/4，依次得到 w₁ 至 w₇。</desc>
+  <rect width="560" height="406" rx="16" fill="#f7f8fb"/>
+  <g transform="translate(280 203)" stroke-width="1.5" fill="none">
+    <path stroke="#9ba6b7" d="M-217 0H217l-8-4m8 4-8 4M0 184V-184l-4 8m4-8 4 8"/>
+    <path stroke="#9ba6b7" stroke-dasharray="5 5" d="M-99-99 99 99M-99 99 99-99"/>
+    <circle r="140" stroke="#384f75" stroke-width="2"/>
+    <path d="M0 0H140A140 140 0 0 0 99-99Z" fill="#ff805622" stroke="#dc4c2f" stroke-width="2.5"/>
+    <path d="M41 0A41 41 0 0 0 29-29" stroke="#dc4c2f"/>
+    <g fill="#384f75">
+      <circle r="5" cy="-140"/><circle r="5" cx="-99" cy="-99"/>
+      <circle r="5" cx="-140"/><circle r="5" cx="-99" cy="99"/>
+      <circle r="5" cy="140"/><circle r="5" cx="99" cy="99"/>
+      <circle r="3"/>
+    </g>
+    <g font-family="Georgia,serif" font-size="21" font-style="italic" fill="#273853">
+      <text x="225" y="7">Re</text><text x="11" y="-174">Im</text>
+      <text x="-22" y="22">0</text>
+      <text x="11" y="-145">w₂</text><text x="-135" y="-106">w₃</text>
+      <text x="-172" y="-10">w₄</text><text x="-135" y="119">w₅</text>
+      <text x="11" y="158">w₆</text><text x="109" y="119">w₇</text>
+      <g fill="#b73820">
+        <circle r="5" cx="99" cy="-99"/><circle r="5" cx="140"/>
+        <text x="148" y="-10">w₀</text><text x="105" y="-104">w₁</text>
+        <text x="55" y="-19">π/4</text>
+      </g>
+    </g>
+  </g>
+</svg>

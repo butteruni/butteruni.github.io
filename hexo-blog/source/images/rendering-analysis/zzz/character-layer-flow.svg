@@ -3,7 +3,7 @@
 <style>text{font-family:Microsoft YaHei,Segoe UI,sans-serif;fill:#23354c}.title{font-size:27px;font-weight:700}.sub{font-size:16px;fill:#587087}.head{font-size:20px;font-weight:700}.body{font-size:17px}.note{font-size:15px;fill:#5d7187}.arrow{fill:none;stroke:#59738f;stroke-width:2.5;marker-end:url(#arrow)}</style>
 <rect width="1120" height="690" fill="#f7f9fc"/>
 <text x="38" y="47" class="title">蕾米：同一角色的颜色与可见性分层</text>
-<text x="38" y="79" class="sub">算法与固定状态示意 · 各分支依据当前截帧，框图不是效果截图</text>
+<text x="38" y="79" class="sub">用深度、模板与混合状态控制发片覆盖</text>
 <rect x="38" y="118" width="314" height="128" rx="11" fill="#e9f1fa" stroke="#ccd8e5"/>
 <text x="56" y="150" class="head">不透明人物材质</text>
 <text x="56" y="182" class="body">头发、身体、翼部与脸部</text>

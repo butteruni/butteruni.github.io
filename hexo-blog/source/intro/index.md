@@ -1,15 +1,11 @@
 ---
-title: a brief intro
+title: 图形学与算法笔记
 date: 2023-07-16 01:26:20
-type: "intro"
+type: intro
+toc:
+  enable: false
 permalink: index.html
+description: Butteruni 的计算机图形学与算法笔记，记录游戏渲染、角色着色与算法竞赛题解。
 ---
 
-## why I watch this
-
-This is an intro page to my blog,you won't see it in any other places.
-
-## what can I get from this website
-
-As what I talk above, this site is my blog and being a cs undergraduate student, I will share some articles here, which mainly about computer science, graphic and so on. If you are interested in such kinds of fields, I would be grateful if my articles can help you.
-
+{% rendering_home %}

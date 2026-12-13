@@ -5,7 +5,7 @@
 <rect width="1120" height="694" rx="20" fill="#f4f7fb"/>
 <g font-family="Microsoft YaHei, PingFang SC, sans-serif" fill="#203248">
 <text x="50" y="51" font-size="28" font-weight="700">大厅局部雾：两种生成方式，共用颜色历史</text>
-<text x="50" y="83" font-size="17" fill="#596c80">根据本帧程序与绑定整理的算法示意；框内写明输入、处理和输出。</text>
+<text x="50" y="83" font-size="17" fill="#596c80">沿箭头依次读取各阶段的输入、计算方法和输出。</text>
 <rect x="48" y="108" width="1024" height="112" rx="12" fill="white" stroke="#b7cedf"/>
 <rect x="48" y="108" width="7" height="112" rx="3" fill="#387ea6"/>
 <text x="76" y="138" font-size="22" font-weight="700">准备局部覆盖与可见区间</text>

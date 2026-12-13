@@ -131,6 +131,30 @@
   font-size: max(13px, 0.9em);
 }
 
+.rendering-article .frame-index {
+  margin: 1em 0 1.6em;
+  border-block: 1px solid #dce4ec;
+}
+
+.rendering-article .frame-index summary {
+  padding: 0.8em 0;
+  color: #335a80;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.rendering-article .frame-index[open] summary {
+  margin-bottom: 0.5em;
+}
+
+.rendering-article .frame-index .rendering-frame-flow {
+  padding-bottom: 1.2em;
+}
+
+.rendering-article [id] {
+  scroll-margin-top: 12px;
+}
+
 .rendering-article .rendering-frame-flow {
   list-style: none;
   margin: 0;

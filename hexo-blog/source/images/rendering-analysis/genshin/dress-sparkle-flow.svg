@@ -39,7 +39,7 @@
 <path d="M707 385 H759" class="arrow"/>
 <rect x="38" y="516" width="1042" height="100" rx="11" fill="#e9f1fa" stroke="#ccd8e5"/>
 <text x="56" y="548" class="head">区域遮罩 → 与衣料光照组合 → 后处理</text>
-<text x="56" y="580" class="body">本次两组裙装都应用遮罩；网格、半径、活动宽度、颜色和相机尺度分别设置。</text>
+<text x="56" y="580" class="body">两组裙装都使用遮罩，可以分别设置网格、半径、活动宽度、颜色和相机尺度。</text>
 <path d="M922 455 V511" class="arrow"/>
-<text x="38" y="654" class="note">闪光是材质求值的一部分；单帧最终高亮同时受到相位、遮罩、采样与后续显示影响。</text>
+<text x="38" y="654" class="note">闪光由材质生成，最终亮度取决于相位、遮罩、采样与显示转换。</text>
 </svg>

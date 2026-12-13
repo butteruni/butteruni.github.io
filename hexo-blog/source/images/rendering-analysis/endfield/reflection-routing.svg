@@ -10,7 +10,7 @@
   </style>
   <rect width="1000" height="1100" fill="#fff"/>
   <text x="40" y="48" class="title">反射的颜色从哪里来，什么时候采用</text>
-  <text x="40" y="79" class="note">算法示意 · 当前竹林截帧；箭头表达已确认的数据依赖</text>
+  <text x="40" y="79" class="note">箭头表示屏幕反射与环境探针之间的数据传递</text>
 
   <rect x="40" y="110" width="560" height="95" rx="12" class="card"/>
   <text x="62" y="146" class="heading">当前可见表面</text>
@@ -62,5 +62,5 @@
   <rect x="210" y="940" width="750" height="112" rx="12" class="final"/>
   <text x="237" y="980" class="heading">按最终有效权重混合两路反射</text>
   <text x="237" y="1016" class="body">w × 屏幕反射颜色 + (1 − w) × 环境探针颜色</text>
-  <text x="40" y="1080" class="note">混合结果还需乘材质镜面响应与遮蔽，再进入场景照明；w 是过滤后的权重，不是本帧命中率。</text>
+  <text x="40" y="1080" class="note">w 表示过滤后的混合权重。混合结果乘以镜面响应和遮蔽后进入场景照明。</text>
 </svg>

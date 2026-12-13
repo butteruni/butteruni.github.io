@@ -3,7 +3,7 @@
 <style>text{font-family:Microsoft YaHei,Segoe UI,sans-serif;fill:#23354c}.title{font-size:27px;font-weight:700}.sub{font-size:16px;fill:#587087}.head{font-size:20px;font-weight:700}.body{font-size:17px}.note{font-size:15px;fill:#5d7187}.arrow{fill:none;stroke:#59738f;stroke-width:2.5;marker-end:url(#arrow)}</style>
 <rect width="1120" height="690" fill="#f7f9fc"/>
 <text x="38" y="47" class="title">终末地：从压缩顶点到当前与历史表面</text>
-<text x="38" y="79" class="sub">数据布局与算法示意 · 只描述已核对为相同程序的竹林人物路径</text>
+<text x="38" y="79" class="sub">竹林角色的顶点布局与蒙皮计算</text>
 <rect x="38" y="120" width="268" height="55" fill="#e5edf8" stroke="#aebfd3"/>
 <text x="172.0" y="153" class="body" text-anchor="middle">法线坐标 X · 10 位</text>
 <rect x="306" y="120" width="268" height="55" fill="#e5edf8" stroke="#aebfd3"/>

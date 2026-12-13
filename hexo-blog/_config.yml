@@ -29,6 +29,8 @@ category_dir: categories
 code_dir: downloads/code
 i18n_dir: :lang
 skip_render:
+  - peanut/**
+  - peanut-data/**
 
 # Writing
 new_post_name: :title.md # File name of new posts
@@ -99,12 +101,22 @@ ignore:
 ## Themes: https://hexo.io/themes/
 theme: next
 theme_config:
+  menu:
+    home: / || home
+    文章: /intro/ || book
+    archives: /archives/ || archive
+    tags: /tags/ || tags
+  menu_settings:
+    icons: false
+  sidebar:
+    display: hide
   motion:
     enable: false
   math:
     per_page: true
+    # hexo-filter-mathjax already renders the formulas to SVG at build time.
     mathjax:
-      enable: true
+      enable: false
 # Local search  
 search:
   path: search.xml
