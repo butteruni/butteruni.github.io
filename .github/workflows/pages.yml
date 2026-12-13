@@ -39,6 +39,8 @@ jobs:
       - run: npm run build
         env:
           PUBLIC_ASSET_BASE_URL: ${{ vars.PUBLIC_ASSET_BASE_URL }}
+      - name: Check public files for private data
+        run: python3 tools/check-public.py
       - name: Upload site
         if: github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v4

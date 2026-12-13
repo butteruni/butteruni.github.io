@@ -97,6 +97,8 @@ pagination_dir: page
 ## include:/exclude: options only apply to the 'source/' folder
 include:
 exclude:
+  # The figure generator reads the source images directly. Keep raw exports offline.
+  - scene-capture-comparison/**
 ignore:
 
 # Extensions

@@ -12,7 +12,7 @@
 
 ## 在本地预览 Peanut 角色
 
-在 `hexo-blog/` 目录运行以下命令。导出器需要 Python 3 和能解码 BC5、BC7 的 Pillow。参数指向 Peanut 仓库根目录。浏览器检查另需 Python Playwright 和本机 Chrome。
+在 `hexo-blog/` 目录运行以下命令。导出器需要 Python 3 和能解码 BC5、BC7 的 Pillow。参数指向 Peanut 仓库根目录，示例假设两个仓库在同一目录下。浏览器检查另需 Python Playwright 和本机 Chrome。
 
 ```powershell
 python tools/prepare-peanut.py ..\..\Peanut
@@ -42,7 +42,7 @@ python -m http.server 4184 --bind 127.0.0.1 --directory public
 - 蕾米依次应用角色调色表、时序抗锯齿和全局调色表，最后编码为 sRGB。角色区域跳过大厅泛光。
 - 洛熙使用角色截帧中的九级泛光、锐化、曝光、暗角、调色表和输出抖动参数。
 
-可选的逐像素测试需要 NumPy、RenderDoc 和支持浮点缓冲的 WebGL 2。构建后在 `hexo-blog/` 运行以下命令。若 RenderDoc 安装在其他位置，可用 `--qrenderdoc` 指定可执行文件。
+可选的逐像素测试需要 NumPy、RenderDoc 和支持浮点缓冲的 WebGL 2。将 `CAPTURE_DIR` 环境变量设为存放测试文件的目录，构建后在 `hexo-blog/` 运行以下命令。若 RenderDoc 安装在其他位置，可用 `--qrenderdoc` 指定可执行文件。
 
 ```powershell
 python tools/check-luoxi-post.py "$env:CAPTURE_DIR\终末地洛熙.rdc" --report "$env:TEMP\peanut-post-1055.json"
