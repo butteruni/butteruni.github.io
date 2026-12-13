@@ -1,0 +1,30 @@
+{
+  "name": "butteruni-site",
+  "version": "1.0.0",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "predev": "node scripts/sync-decoders.mjs",
+    "dev": "astro dev",
+    "prebuild": "node scripts/sync-decoders.mjs",
+    "build": "astro check && astro build",
+    "preview": "astro preview",
+    "astro": "astro",
+    "assets:optimize": "node scripts/optimize-assets.mjs",
+    "assets:upload-gcs": "node scripts/upload-gcs.mjs"
+  },
+  "dependencies": {
+    "@astrojs/mdx": "^4.3.0",
+    "@astrojs/sitemap": "^3.4.0",
+    "astro": "^5.10.0",
+    "katex": "^0.16.22",
+    "rehype-katex": "^7.0.1",
+    "remark-math": "^6.0.0",
+    "three": "^0.177.0"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.4",
+    "@types/three": "^0.177.0",
+    "typescript": "^5.8.3"
+  }
+}

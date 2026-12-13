@@ -1,0 +1,143 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { formatDate, getPostExcerpt, getPostUrl, sortPostsByDate } from '../../lib/posts';
+
+const posts = sortPostsByDate(await getCollection('posts'));
+const categories = Array.from(
+  new Set(posts.flatMap((p) => p.data.categories).filter(Boolean))
+);
+---
+
+<BaseLayout title="文章归档" description="Butteruni 全部图形学渲染分析与算法文章">
+  <header class="archive-head">
+    <h1>全部文章（{posts.length}）</h1>
+    <div class="filter-bar" role="tablist" aria-label="分类筛选">
+      <button type="button" class="filter-btn is-active" data-cat="all">全部</button>
+      {
+        categories.map((cat) => (
+          <button type="button" class="filter-btn" data-cat={cat}>
+            {cat}
+          </button>
+        ))
+      }
+    </div>
+  </header>
+
+  <div class="posts-stack" data-posts-list>
+    {
+      posts.map((post) => (
+        <article
+          class="card card-interactive post-entry"
+          data-categories={post.data.categories.join(',')}
+        >
+          <a class="post-link" href={getPostUrl(post)}>
+            <div class="post-meta">
+              <div class="chips">
+                {post.data.categories.map((c) => <span class="chip chip-accent">{c}</span>)}
+                {post.data.tags.slice(0, 4).map((t) => <span class="chip">{t}</span>)}
+              </div>
+              <time>{formatDate(post.data.date)}</time>
+            </div>
+            <h2>{post.data.title}</h2>
+            <p class="excerpt">{getPostExcerpt(post, 160)}</p>
+          </a>
+        </article>
+      ))
+    }
+  </div>
+</BaseLayout>
+
+<script>
+  const buttons = document.querySelectorAll<HTMLButtonElement>('.filter-btn');
+  const cards = document.querySelectorAll<HTMLElement>('.post-entry');
+
+  buttons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const cat = btn.dataset.cat || 'all';
+      buttons.forEach((b) => b.classList.toggle('is-active', b === btn));
+      cards.forEach((card) => {
+        const cats = (card.dataset.categories || '').split(',').filter(Boolean);
+        card.style.display = cat === 'all' || cats.includes(cat) ? '' : 'none';
+      });
+    });
+  });
+</script>
+
+<style>
+  .archive-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+
+  .archive-head h1 {
+    margin: 0;
+    font-size: 1.8rem;
+  }
+
+  .filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .filter-btn {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-muted);
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 0.86rem;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .filter-btn.is-active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+
+  .posts-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .post-link {
+    display: block;
+    color: inherit;
+  }
+
+  .post-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 0.84rem;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+  }
+
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .post-entry h2 {
+    margin: 0 0 8px;
+    font-size: 1.2rem;
+    color: var(--text);
+  }
+
+  .excerpt {
+    margin: 0;
+    font-size: 0.92rem;
+    color: var(--text-muted);
+  }
+</style>

@@ -1,0 +1,483 @@
+---
+import { resolveAssetUrl } from '../../lib/assets';
+
+interface Props {
+  src: string;
+  env?: string;
+  title?: string;
+  height?: string;
+  background?: 'studio' | 'dark' | 'light';
+  exposure?: number;
+  autoRotate?: boolean;
+  cameraPosition?: [number, number, number];
+  cameraTarget?: [number, number, number];
+  allowDrop?: boolean;
+}
+
+const {
+  src,
+  env,
+  title,
+  height = '560px',
+  background = 'studio',
+  exposure = 1.05,
+  autoRotate = true,
+  cameraPosition,
+  cameraTarget,
+  allowDrop = true,
+} = Astro.props;
+
+const resolvedModelUrl = resolveAssetUrl(src);
+const resolvedEnvUrl = resolveAssetUrl(env);
+const config = JSON.stringify({
+  modelUrl: resolvedModelUrl,
+  envUrl: resolvedEnvUrl || undefined,
+  background,
+  exposure,
+  autoRotate,
+  cameraPosition,
+  cameraTarget,
+  allowDrop,
+});
+---
+
+<div class="mv-shell" data-model-viewer data-config={config} style={`--mv-height: ${height};`}>
+  <div class="mv-stage" data-mv-stage></div>
+
+  <div class="mv-overlay mv-top-left">
+    <span class="mv-badge mv-backend" data-mv-backend>Init...</span>
+    <span class="mv-metric" data-mv-metrics>-- FPS · -- Tris</span>
+  </div>
+
+  <div class="mv-overlay mv-top-right">
+    <div class="mv-seg" role="group" aria-label="着色检查模式">
+      <button type="button" class="mv-btn is-active" data-mv-shade="pbr">PBR</button>
+      <button type="button" class="mv-btn" data-mv-shade="wireframe">线框</button>
+      <button type="button" class="mv-btn" data-mv-shade="normal">法线</button>
+      <button type="button" class="mv-btn" data-mv-shade="clay">白模</button>
+    </div>
+    <button type="button" class="mv-btn" data-mv-action="backdrop" title="切换背景">背景</button>
+    <button type="button" class="mv-btn" data-mv-action="rotate" title="开关自动旋转">旋转</button>
+    <button type="button" class="mv-btn" data-mv-action="reset" title="重置相机视角">重置</button>
+    <button type="button" class="mv-btn" data-mv-action="fullscreen" title="全屏查看">全屏</button>
+  </div>
+
+  <div class="mv-status" data-mv-status>
+    <span data-mv-status-text>等待进入视口后初始化渲染器...</span>
+  </div>
+
+  <div class="mv-bottom-bar">
+    <div class="mv-bottom-left">
+      {title && <span class="mv-title">{title}</span>}
+      <label class="mv-slider-label">
+        <span>曝光</span>
+        <input type="range" min="0.4" max="2.2" step="0.05" value={exposure} data-mv-exposure />
+      </label>
+    </div>
+    {
+      allowDrop && (
+        <div class="mv-bottom-right">
+          <label class="mv-upload-btn" title="本地选择或直接拖入 .glb / .gltf 实时预览">
+            <span>拖入/打开本地 .glb</span>
+            <input type="file" accept=".glb,.gltf" hidden data-mv-file />
+          </label>
+        </div>
+      )
+    }
+  </div>
+
+  <div class="mv-drop-mask" data-mv-drop-mask>松开鼠标以加载本地 3D 模型（.glb / .gltf）</div>
+</div>
+
+<script>
+  import type { BackdropTheme, ShadingMode, ThreeViewerEngine } from './ThreeViewerEngine';
+
+  const BACKDROPS: BackdropTheme[] = ['studio', 'dark', 'light'];
+
+  function mountViewer(root: HTMLElement) {
+    if (root.dataset.mounted === 'true') return;
+    root.dataset.mounted = 'true';
+
+    const raw = root.dataset.config;
+    if (!raw) return;
+    const cfg = JSON.parse(raw);
+
+    const stage = root.querySelector<HTMLElement>('[data-mv-stage]')!;
+    const backendEl = root.querySelector<HTMLElement>('[data-mv-backend]')!;
+    const metricsEl = root.querySelector<HTMLElement>('[data-mv-metrics]')!;
+    const statusWrap = root.querySelector<HTMLElement>('[data-mv-status]')!;
+    const statusText = root.querySelector<HTMLElement>('[data-mv-status-text]')!;
+    const exposureInput = root.querySelector<HTMLInputElement>('[data-mv-exposure]');
+    const fileInput = root.querySelector<HTMLInputElement>('[data-mv-file]');
+    const dropMask = root.querySelector<HTMLElement>('[data-mv-drop-mask]');
+
+    let engine: ThreeViewerEngine | null = null;
+    let rotating = Boolean(cfg.autoRotate);
+    let backdropIdx = Math.max(0, BACKDROPS.indexOf(cfg.background || 'studio'));
+
+    const rotateBtn = root.querySelector<HTMLButtonElement>('[data-mv-action="rotate"]');
+    if (rotateBtn) rotateBtn.classList.toggle('is-active', rotating);
+
+    const startEngine = async () => {
+      if (engine) return;
+      const { ThreeViewerEngine } = await import('./ThreeViewerEngine');
+      engine = new ThreeViewerEngine({
+        container: stage,
+        modelUrl: cfg.modelUrl,
+        envUrl: cfg.envUrl,
+        background: BACKDROPS[backdropIdx],
+        exposure: cfg.exposure,
+        autoRotate: rotating,
+        cameraPosition: cfg.cameraPosition,
+        cameraTarget: cfg.cameraTarget,
+        onStatus: ({ state, message }) => {
+          statusText.textContent = message;
+          statusWrap.dataset.state = state;
+          if (state === 'ready') {
+            statusWrap.classList.add('is-hidden');
+          } else {
+            statusWrap.classList.remove('is-hidden');
+          }
+        },
+        onStats: ({ backend, fps, triangles, calls }) => {
+          backendEl.textContent = backend;
+          backendEl.dataset.api = backend === 'WebGPU' ? 'webgpu' : 'webgl';
+          const triLabel =
+            triangles >= 1000 ? `${(triangles / 1000).toFixed(1)}K Tris` : `${triangles} Tris`;
+          metricsEl.textContent = `${fps} FPS · ${triLabel} · ${calls} DC`;
+        },
+      });
+      await engine.init();
+    };
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          observer.disconnect();
+          startEngine();
+        }
+      },
+      { rootMargin: '120px' }
+    );
+    observer.observe(root);
+
+    // Shading mode buttons
+    const shadeBtns = root.querySelectorAll<HTMLButtonElement>('[data-mv-shade]');
+    shadeBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mode = btn.dataset.mvShade as ShadingMode;
+        shadeBtns.forEach((b) => b.classList.toggle('is-active', b === btn));
+        engine?.setShadingMode(mode);
+      });
+    });
+
+    // Action buttons
+    root.querySelector<HTMLButtonElement>('[data-mv-action="backdrop"]')?.addEventListener('click', () => {
+      backdropIdx = (backdropIdx + 1) % BACKDROPS.length;
+      engine?.setBackdrop(BACKDROPS[backdropIdx]);
+    });
+
+    rotateBtn?.addEventListener('click', () => {
+      rotating = !rotating;
+      rotateBtn.classList.toggle('is-active', rotating);
+      engine?.setAutoRotate(rotating);
+    });
+
+    root.querySelector<HTMLButtonElement>('[data-mv-action="reset"]')?.addEventListener('click', () => {
+      engine?.resetCamera();
+    });
+
+    root.querySelector<HTMLButtonElement>('[data-mv-action="fullscreen"]')?.addEventListener('click', () => {
+      if (document.fullscreenElement === root) {
+        document.exitFullscreen().catch(() => {});
+      } else {
+        root.requestFullscreen?.().catch(() => {});
+      }
+    });
+
+    exposureInput?.addEventListener('input', () => {
+      const val = parseFloat(exposureInput.value);
+      if (!Number.isNaN(val)) engine?.setExposure(val);
+    });
+
+    const loadDroppedFile = async (file?: File) => {
+      if (!file) return;
+      await startEngine();
+      await engine?.loadLocalFile(file);
+    };
+
+    fileInput?.addEventListener('change', () => {
+      const file = fileInput.files?.[0];
+      loadDroppedFile(file);
+      fileInput.value = '';
+    });
+
+    if (cfg.allowDrop && dropMask) {
+      let dragDepth = 0;
+      root.addEventListener('dragenter', (e) => {
+        e.preventDefault();
+        dragDepth += 1;
+        dropMask.classList.add('is-active');
+      });
+      root.addEventListener('dragover', (e) => {
+        e.preventDefault();
+      });
+      root.addEventListener('dragleave', () => {
+        dragDepth = Math.max(0, dragDepth - 1);
+        if (dragDepth === 0) dropMask.classList.remove('is-active');
+      });
+      root.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dragDepth = 0;
+        dropMask.classList.remove('is-active');
+        const file = e.dataTransfer?.files?.[0];
+        loadDroppedFile(file);
+      });
+    }
+
+    window.addEventListener('beforeunload', () => engine?.dispose(), { once: true });
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-model-viewer]').forEach(mountViewer);
+</script>
+
+<style>
+  .mv-shell {
+    position: relative;
+    width: 100%;
+    height: var(--mv-height, 560px);
+    min-height: 360px;
+    border-radius: 14px;
+    overflow: hidden;
+    background: #131822;
+    border: 1px solid #263142;
+    color: #e2e8f0;
+    user-select: none;
+  }
+
+  .mv-shell:fullscreen {
+    height: 100vh;
+    border-radius: 0;
+    border: 0;
+  }
+
+  .mv-stage {
+    position: absolute;
+    inset: 0;
+    cursor: grab;
+  }
+
+  .mv-stage:active {
+    cursor: grabbing;
+  }
+
+  .mv-overlay {
+    position: absolute;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .mv-top-left {
+    top: 12px;
+    left: 12px;
+  }
+
+  .mv-top-right {
+    top: 12px;
+    right: 12px;
+    justify-content: flex-end;
+    max-width: calc(100% - 220px);
+  }
+
+  .mv-badge,
+  .mv-metric {
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-family: var(--font-mono);
+    background: rgba(12, 17, 26, 0.76);
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    backdrop-filter: blur(8px);
+  }
+
+  .mv-backend[data-api='webgpu'] {
+    color: #4ade80;
+    border-color: rgba(74, 222, 128, 0.45);
+  }
+
+  .mv-backend[data-api='webgl'] {
+    color: #60a5fa;
+    border-color: rgba(96, 165, 250, 0.45);
+  }
+
+  .mv-seg {
+    display: inline-flex;
+    background: rgba(12, 17, 26, 0.78);
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    border-radius: 8px;
+    padding: 2px;
+    backdrop-filter: blur(8px);
+  }
+
+  .mv-btn {
+    appearance: none;
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    background: rgba(12, 17, 26, 0.78);
+    color: #cbd5e1;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 5px 10px;
+    border-radius: 7px;
+    cursor: pointer;
+    backdrop-filter: blur(8px);
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  }
+
+  .mv-seg .mv-btn {
+    border: 0;
+    background: transparent;
+    padding: 4px 9px;
+    border-radius: 6px;
+  }
+
+  .mv-btn:hover {
+    color: #fff;
+    background: rgba(51, 65, 85, 0.85);
+  }
+
+  .mv-btn.is-active {
+    background: #2d6296;
+    border-color: #3b82f6;
+    color: #fff;
+  }
+
+  .mv-status {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 12;
+    max-width: 82%;
+    padding: 10px 16px;
+    border-radius: 10px;
+    background: rgba(12, 17, 26, 0.88);
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    font-size: 13px;
+    text-align: center;
+    backdrop-filter: blur(10px);
+    transition: opacity 0.2s ease;
+  }
+
+  .mv-status[data-state='error'] {
+    border-color: rgba(248, 113, 113, 0.65);
+    color: #fecaca;
+  }
+
+  .mv-status.is-hidden {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .mv-bottom-bar {
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    pointer-events: none;
+  }
+
+  .mv-bottom-left,
+  .mv-bottom-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    pointer-events: auto;
+  }
+
+  .mv-title {
+    padding: 5px 10px;
+    border-radius: 8px;
+    background: rgba(12, 17, 26, 0.78);
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    font-size: 12px;
+    font-weight: 600;
+    backdrop-filter: blur(8px);
+  }
+
+  .mv-slider-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 10px;
+    border-radius: 8px;
+    background: rgba(12, 17, 26, 0.78);
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    font-size: 12px;
+    color: #cbd5e1;
+    backdrop-filter: blur(8px);
+  }
+
+  .mv-slider-label input[type='range'] {
+    width: 84px;
+    accent-color: #38bdf8;
+    cursor: pointer;
+  }
+
+  .mv-upload-btn {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 11px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 500;
+    background: rgba(45, 98, 150, 0.86);
+    border: 1px solid rgba(96, 165, 250, 0.45);
+    color: #fff;
+    cursor: pointer;
+    backdrop-filter: blur(8px);
+  }
+
+  .mv-upload-btn:hover {
+    background: rgba(30, 75, 120, 0.95);
+  }
+
+  .mv-drop-mask {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(15, 23, 42, 0.84);
+    border: 2px dashed #38bdf8;
+    font-size: 15px;
+    font-weight: 600;
+    color: #e0f2fe;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s ease;
+  }
+
+  .mv-drop-mask.is-active {
+    opacity: 1;
+  }
+
+  @media (max-width: 720px) {
+    .mv-top-right {
+      max-width: 100%;
+      top: 48px;
+      left: 12px;
+      right: 12px;
+      justify-content: flex-start;
+    }
+  }
+</style>

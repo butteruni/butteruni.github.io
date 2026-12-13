@@ -1,0 +1,249 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ModelViewer from '../components/viewer/ModelViewer.astro';
+import { formatDate, getPostExcerpt, getPostUrl, sortPostsByDate } from '../lib/posts';
+
+const allPosts = sortPostsByDate(await getCollection('posts'));
+const renderingPosts = allPosts.filter((p) => p.data.categories.includes('图形学'));
+const recentPosts = allPosts.slice(0, 8);
+const models = (await getCollection('models')).sort(
+  (a, b) => b.data.date.getTime() - a.data.date.getTime()
+);
+const heroModel = models[0];
+---
+
+<BaseLayout title="Butteruni">
+  <section class:list={['hero', { 'hero-single': !heroModel }]}>
+    <div class="hero-copy">
+      <span class="chip chip-accent">Graphics · Real-time Rendering</span>
+      <h1>Butteruni Blog</h1>
+      <p class="hero-desc">
+        记录游戏渲染管线拆解、图形学实践与算法笔记。
+      </p>
+    </div>
+
+    {
+      heroModel && (
+        <div class="hero-viewer">
+          <ModelViewer
+            src={heroModel.data.modelPath}
+            env={heroModel.data.envPath}
+            title={heroModel.data.title}
+            height="360px"
+            background={heroModel.data.background}
+            exposure={heroModel.data.exposure}
+            autoRotate={heroModel.data.autoRotate}
+          />
+        </div>
+      )
+    }
+  </section>
+
+  {
+    models.length > 0 && (
+      <section class="section">
+        <div class="section-head">
+          <h2>3D 模型与材质展厅</h2>
+          <a href="/models/">查看全部 →</a>
+        </div>
+        <div class="grid-2">
+          {models.map((m) => (
+            <a class="card card-interactive model-card" href={`/models/${m.id.replace(/\.(md|mdx)$/i, '')}/`}>
+              <div class="model-card-top">
+                <span class="chip chip-accent">3D Interactive</span>
+                <time>{formatDate(m.data.date)}</time>
+              </div>
+              <h3>{m.data.title}</h3>
+              {m.data.subtitle && <p class="muted">{m.data.subtitle}</p>}
+              <div class="tag-row">
+                {m.data.tags.map((t) => <span class="chip">{t}</span>)}
+              </div>
+            </a>
+          ))}
+        </div>
+      </section>
+    )
+  }
+
+  {
+    renderingPosts.length > 0 && (
+      <section class="section">
+        <div class="section-head">
+          <h2>渲染实现分析专题</h2>
+          <a href="/posts/">全部文章 →</a>
+        </div>
+        <div class="grid-2">
+          {renderingPosts.map((post) => (
+            <a class="card card-interactive post-card" href={getPostUrl(post)}>
+              <div class="post-meta">
+                <span class="chip chip-accent">图形学</span>
+                <time>{formatDate(post.data.date)}</time>
+              </div>
+              <h3>{post.data.title}</h3>
+              <p class="excerpt">{getPostExcerpt(post, 120)}</p>
+            </a>
+          ))}
+        </div>
+      </section>
+    )
+  }
+
+  <section class="section">
+    <div class="section-head">
+      <h2>最新文章</h2>
+      <a href="/posts/">归档列表 →</a>
+    </div>
+    <div class="post-list card">
+      {
+        recentPosts.map((post) => (
+          <a class="post-row" href={getPostUrl(post)}>
+            <span class="post-row-title">{post.data.title}</span>
+            <span class="post-row-right">
+              {post.data.categories[0] && <span class="chip">{post.data.categories[0]}</span>}
+              <time>{formatDate(post.data.date)}</time>
+            </span>
+          </a>
+        ))
+      }
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    gap: 28px;
+    align-items: center;
+    margin-bottom: 44px;
+  }
+
+  .hero.hero-single {
+    grid-template-columns: minmax(0, 760px);
+    margin-bottom: 36px;
+  }
+
+  .hero-copy h1 {
+    margin: 14px 0 12px;
+    font-size: clamp(1.75rem, 3vw, 2.35rem);
+    line-height: 1.24;
+    letter-spacing: -0.02em;
+  }
+
+  .hero-desc {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 0.98rem;
+  }
+
+  .section {
+    margin-top: 40px;
+  }
+
+  .section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+
+  .section-head h2 {
+    margin: 0;
+    font-size: 1.28rem;
+  }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+  }
+
+  .model-card,
+  .post-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    color: inherit;
+  }
+
+  .model-card h3,
+  .post-card h3 {
+    margin: 0;
+    font-size: 1.08rem;
+    color: var(--text);
+  }
+
+  .model-card-top,
+  .post-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+  }
+
+  .muted,
+  .excerpt {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    line-height: 1.65;
+  }
+
+  .tag-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: auto;
+  }
+
+  .post-list {
+    padding: 8px 20px;
+  }
+
+  .post-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+  }
+
+  .post-row:last-child {
+    border-bottom: 0;
+  }
+
+  .post-row:hover .post-row-title {
+    color: var(--accent);
+  }
+
+  .post-row-title {
+    font-weight: 500;
+  }
+
+  .post-row-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+    font-size: 0.84rem;
+    color: var(--text-muted);
+  }
+
+  @media (max-width: 860px) {
+    .hero,
+    .grid-2 {
+      grid-template-columns: 1fr;
+    }
+
+    .post-row {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 6px;
+    }
+  }
+</style>

@@ -1,0 +1,17 @@
+[
+  {
+    "origin": [
+      "https://butteruni.github.io",
+      "http://localhost:4321",
+      "http://127.0.0.1:4321"
+    ],
+    "method": ["GET", "HEAD"],
+    "responseHeader": [
+      "Content-Type",
+      "Content-Length",
+      "Content-Range",
+      "Accept-Ranges"
+    ],
+    "maxAgeSeconds": 86400
+  }
+]

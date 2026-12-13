@@ -1,0 +1,241 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import '../styles/rendering-articles.css';
+import { formatDate, getPostExcerpt, getPostSlug, getPostUrl, sortPostsByDate } from '../lib/posts';
+
+export async function getStaticPaths() {
+  const posts = sortPostsByDate(await getCollection('posts'));
+  return posts.map((post, idx) => ({
+    params: { slug: getPostSlug(post) },
+    props: {
+      post,
+      prevPost: posts[idx + 1] ?? null,
+      nextPost: posts[idx - 1] ?? null,
+    },
+  }));
+}
+
+const { post, prevPost, nextPost } = Astro.props;
+const { Content, headings } = await render(post);
+const toc = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
+const hasToc = toc.length >= 3;
+---
+
+<BaseLayout title={post.data.title} description={getPostExcerpt(post, 150)} wide={hasToc}>
+  <div class:list={['article-layout', { 'has-toc': hasToc }]}>
+    <article class="card article-shell">
+      <header class="article-header">
+        <div class="article-meta">
+          <time>发布于 {formatDate(post.data.date)}</time>
+          {post.data.updated && <time>更新于 {formatDate(post.data.updated)}</time>}
+          {post.data.categories.map((c) => <span class="chip chip-accent">{c}</span>)}
+        </div>
+        <h1>{post.data.title}</h1>
+        {
+          post.data.tags.length > 0 && (
+            <div class="article-tags">
+              {post.data.tags.map((t) => (
+                <a class="chip" href={`/tags/${encodeURIComponent(t)}/`}>
+                  #{t}
+                </a>
+              ))}
+            </div>
+          )
+        }
+      </header>
+
+      <div class="prose">
+        <Content />
+      </div>
+
+      <nav class="post-pager" aria-label="文章导航">
+        {
+          prevPost ? (
+            <a class="pager-item" href={getPostUrl(prevPost)}>
+              <span class="pager-label">← 上一篇</span>
+              <span class="pager-title">{prevPost.data.title}</span>
+            </a>
+          ) : (
+            <span />
+          )
+        }
+        {
+          nextPost ? (
+            <a class="pager-item pager-next" href={getPostUrl(nextPost)}>
+              <span class="pager-label">下一篇 →</span>
+              <span class="pager-title">{nextPost.data.title}</span>
+            </a>
+          ) : (
+            <span />
+          )
+        }
+      </nav>
+    </article>
+
+    {
+      hasToc && (
+        <aside class="toc-rail" aria-label="文章目录">
+          <div class="card toc-card">
+            <div class="toc-title">目录</div>
+            <ul class="toc-list">
+              {toc.map((h) => (
+                <li class:list={[`depth-${h.depth}`]}>
+                  <a href={`#${h.slug}`}>{h.text}</a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </aside>
+      )
+    }
+  </div>
+</BaseLayout>
+
+<style>
+  .article-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+  }
+
+  .article-layout.has-toc {
+    grid-template-columns: minmax(0, 1fr) 260px;
+  }
+
+  .article-shell {
+    padding: 32px 38px;
+    min-width: 0;
+  }
+
+  .article-header {
+    margin-bottom: 24px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .article-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+  }
+
+  .article-header h1 {
+    margin: 0 0 12px;
+    font-size: clamp(1.5rem, 2.5vw, 2rem);
+    line-height: 1.3;
+  }
+
+  .article-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .toc-rail {
+    position: sticky;
+    top: 80px;
+  }
+
+  .toc-card {
+    padding: 16px 18px;
+    max-height: calc(100vh - 110px);
+    overflow-y: auto;
+  }
+
+  .toc-title {
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .toc-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 0.84rem;
+    line-height: 1.45;
+  }
+
+  .toc-list li.depth-3 {
+    padding-left: 12px;
+  }
+
+  .toc-list a {
+    color: var(--text-muted);
+    display: block;
+  }
+
+  .toc-list a:hover {
+    color: var(--accent);
+  }
+
+  .post-pager {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    margin-top: 36px;
+    padding-top: 22px;
+    border-top: 1px solid var(--border);
+  }
+
+  .pager-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+  }
+
+  .pager-item:hover {
+    border-color: #b7cae0;
+    background: var(--surface-subtle);
+  }
+
+  .pager-next {
+    text-align: right;
+  }
+
+  .pager-label {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+  }
+
+  .pager-title {
+    font-size: 0.92rem;
+    font-weight: 600;
+  }
+
+  @media (max-width: 1040px) {
+    .article-layout.has-toc {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .toc-rail {
+      display: none;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .article-shell {
+      padding: 20px 16px;
+    }
+
+    .post-pager {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

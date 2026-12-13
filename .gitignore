@@ -1,1 +1,32 @@
-hexo-blog/themes/
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+.astro/
+public/decoders/
+
+# Environment variables
+.env
+.env.production
+.env.local
+
+# Local 3D asset staging (NEVER commit large models/textures to git)
+assets-raw/
+assets-dist/
+*.glb
+*.gltf
+*.fbx
+*.obj
+*.hdr
+*.exr
+*.ktx2
+*.psd
+*.tga
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log

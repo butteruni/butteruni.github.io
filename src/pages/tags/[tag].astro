@@ -1,0 +1,82 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { formatDate, getPostExcerpt, getPostUrl, sortPostsByDate } from '../../lib/posts';
+
+export async function getStaticPaths() {
+  const posts = sortPostsByDate(await getCollection('posts'));
+  const tags = Array.from(new Set(posts.flatMap((p) => p.data.tags)));
+  return tags.map((tag) => ({
+    params: { tag },
+    props: {
+      tag,
+      posts: posts.filter((p) => p.data.tags.includes(tag)),
+    },
+  }));
+}
+
+const { tag, posts } = Astro.props;
+---
+
+<BaseLayout title={`标签：#${tag}`}>
+  <div class="head">
+    <a href="/tags/">← 全部标签</a>
+    <h1>#{tag}（{posts.length}）</h1>
+  </div>
+
+  <div class="stack">
+    {
+      posts.map((post) => (
+        <a class="card card-interactive item" href={getPostUrl(post)}>
+          <div class="meta">
+            <span>{post.data.categories.join(' / ') || '未分类'}</span>
+            <time>{formatDate(post.data.date)}</time>
+          </div>
+          <h2>{post.data.title}</h2>
+          <p>{getPostExcerpt(post, 140)}</p>
+        </a>
+      ))
+    }
+  </div>
+</BaseLayout>
+
+<style>
+  .head {
+    margin-bottom: 20px;
+  }
+
+  .head h1 {
+    margin: 8px 0 0;
+  }
+
+  .stack {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .item {
+    display: block;
+    color: inherit;
+  }
+
+  .meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.84rem;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+  }
+
+  .item h2 {
+    margin: 0 0 6px;
+    font-size: 1.15rem;
+    color: var(--text);
+  }
+
+  .item p {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+  }
+</style>

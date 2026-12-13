@@ -1,0 +1,172 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ModelViewer from '../../components/viewer/ModelViewer.astro';
+import { formatDate } from '../../lib/posts';
+import { getAssetBaseUrl } from '../../lib/assets';
+
+const models = (await getCollection('models')).sort(
+  (a, b) => b.data.date.getTime() - a.data.date.getTime()
+);
+const assetBase = getAssetBaseUrl();
+---
+
+<BaseLayout title="3D 模型展厅" description="WebGPU / WebGL2 实时 3D 模型与材质交互展厅" wide>
+  <header class="page-header">
+    <div>
+      <h1>3D 模型展厅</h1>
+      <p class="muted">
+        基于 Three.js（WebGPU 优先 / WebGL 2 自动降级），支持 Meshopt、Draco 与 KTX2 压缩纹理。
+        你可以点击任意展品进入全屏检视，或直接拖入本地 <code>.glb</code> 文件即时查看。
+      </p>
+    </div>
+    <div class="storage-pill">
+      资产源：<code>{assetBase || '本地调试 / 内置演示（未配置 PUBLIC_ASSET_BASE_URL）'}</code>
+    </div>
+  </header>
+
+  <section class="sandbox-wrap">
+    <ModelViewer
+      src={models[0]?.data.modelPath || 'empty'}
+      title="3D 模型检视器 · 支持直接拖入本地 .glb / .gltf"
+      height="500px"
+      background="studio"
+      autoRotate={true}
+    />
+  </section>
+
+  {
+    models.length > 0 ? (
+      <section class="gallery-grid">
+        {models.map((item) => {
+          const slug = item.id.replace(/\.(md|mdx)$/i, '');
+          return (
+            <a class="card card-interactive model-item" href={`/models/${slug}/`}>
+              <div class="model-item-head">
+                <span class="chip chip-accent">GCS / GLB</span>
+                <time>{formatDate(item.data.date)}</time>
+              </div>
+              <h2>{item.data.title}</h2>
+              {item.data.subtitle && <p class="muted">{item.data.subtitle}</p>}
+              {item.data.stats && (
+                <dl class="mini-stats">
+                  {item.data.stats.triangles && (
+                    <>
+                      <dt>几何</dt>
+                      <dd>{item.data.stats.triangles}</dd>
+                    </>
+                  )}
+                  {item.data.stats.textures && (
+                    <>
+                      <dt>材质/贴图</dt>
+                      <dd>{item.data.stats.textures}</dd>
+                    </>
+                  )}
+                </dl>
+              )}
+              <div class="tags">
+                {item.data.tags.map((tag) => <span class="chip">{tag}</span>)}
+              </div>
+            </a>
+          );
+        })}
+      </section>
+    ) : (
+      <section class="card empty-note">
+        <p style="margin: 0;">
+          暂无已上架的 3D 模型作品。将 <code>.glb</code> 上传至 GCS（<code>npm run assets:optimize</code> → <code>npm run assets:upload-gcs</code>）并在 <code>src/content/models/</code> 添加说明文件后，作品卡片会自动出现在此处。
+        </p>
+      </section>
+    )
+  }
+</BaseLayout>
+
+<style>
+  .page-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .page-header h1 {
+    margin: 0 0 8px;
+    font-size: 1.85rem;
+  }
+
+  .muted {
+    margin: 0;
+    color: var(--text-muted);
+    max-width: 720px;
+  }
+
+  .storage-pill {
+    font-size: 0.82rem;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+  }
+
+  .sandbox-wrap {
+    margin-bottom: 32px;
+  }
+
+  .gallery-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 18px;
+  }
+
+  .model-item {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    color: inherit;
+  }
+
+  .model-item h2 {
+    margin: 0;
+    font-size: 1.15rem;
+    color: var(--text);
+  }
+
+  .model-item-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+  }
+
+  .mini-stats {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 4px 12px;
+    margin: 4px 0;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: var(--surface-subtle);
+    font-size: 0.84rem;
+  }
+
+  .mini-stats dt {
+    color: var(--text-muted);
+  }
+
+  .mini-stats dd {
+    margin: 0;
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: auto;
+  }
+</style>
